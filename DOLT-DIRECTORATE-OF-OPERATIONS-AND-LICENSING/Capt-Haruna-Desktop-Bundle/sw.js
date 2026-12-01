@@ -3,7 +3,7 @@
 // Service Worker — Offline-First Caching
 // ============================================
 
-const CACHE_NAME = 'ncaa-dolt-v18';
+const CACHE_NAME = 'ncaa-dolt-v19';
 
 const STATIC_ASSETS = [
   './',

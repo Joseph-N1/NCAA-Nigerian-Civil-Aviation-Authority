@@ -837,9 +837,14 @@ body.theme-light .main-header {
   background: rgba(255, 71, 87, 0.15);
   color: var(--color-danger);
 }
-.badge-expiring {
+.badge-expiring,
+.badge-warning {
   background: rgba(255, 176, 32, 0.15);
   color: var(--color-warning);
+}
+.badge-info {
+  background: rgba(59, 130, 246, 0.15);
+  color: var(--color-accent-blue);
 }
 .badge-suspended {
   background: rgba(139, 92, 246, 0.15);

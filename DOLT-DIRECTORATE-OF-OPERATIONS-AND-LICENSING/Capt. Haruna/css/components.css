@@ -653,3 +653,29 @@
   font-size: var(--font-size-base);
   user-select: none;
 }
+
+/* ---------- 7. Quick Toggle Filter Pills ---------- */
+.btn-quick-toggle {
+  background: var(--color-bg-secondary);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.btn-quick-toggle:hover {
+  color: var(--color-text-primary);
+  border-color: var(--color-accent-teal);
+  background: var(--color-bg-hover);
+}
+
+.btn-quick-toggle.active {
+  background: rgba(0, 212, 170, 0.16);
+  color: var(--color-accent-teal);
+  border-color: var(--color-accent-teal);
+  box-shadow: 0 0 0 1px rgba(0, 212, 170, 0.25);
+}

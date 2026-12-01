@@ -101,7 +101,7 @@ const ValidationsPage = {
       </div>
 
       <!-- Table Container -->
-      <div id="valTableContainer" class="card" style="padding: 0; overflow: hidden; border-radius: var(--radius-lg);">
+      <div id="valTableContainer" class="table-container">
         <!-- Injected dynamically -->
       </div>
 
@@ -173,7 +173,7 @@ const ValidationsPage = {
                 <textarea id="rvRemarks" rows="2" placeholder="e.g. Renewal approved following recurrent training and simulator check." class="form-control" style="width:100%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--color-bg-secondary); color: var(--color-text-primary); border: 1px solid var(--color-border);"></textarea>
               </div>
 
-              <div class="modal-footer" style="padding: var(--space-3) 0 0 0; display:flex; justify-content: flex-end; gap: var(--space-3);">
+              <div class="modal-footer" style="margin: 0 calc(var(--space-6) * -1) calc(var(--space-6) * -1); border-bottom-left-radius: 28px; border-bottom-right-radius: 28px;">
                 <button type="button" id="btnCancelRecordVal" class="btn btn-secondary">Cancel</button>
                 <button type="submit" class="btn btn-primary">Save Validation Record</button>
               </div>
@@ -184,7 +184,7 @@ const ValidationsPage = {
 
       <!-- Modal: Validation Dossier & Career Timeline -->
       <div id="valDossierOverlay" class="modal-overlay">
-        <div class="modal-container" style="max-width: 750px; max-height: 90vh; overflow-y: auto;">
+        <div class="modal-container" style="max-width: 750px;">
           <div class="modal-header">
             <h3 class="modal-title">📋 Validation Dossier & Historical Timeline</h3>
             <button id="btnDossierClose" class="btn btn-ghost btn-icon">✕</button>
@@ -275,6 +275,11 @@ const ValidationsPage = {
     if (btnCancel && modalOverlay) {
       btnCancel.addEventListener('click', () => modalOverlay.classList.remove('active'));
     }
+    if (modalOverlay) {
+      modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) modalOverlay.classList.remove('active');
+      });
+    }
 
     // Record validation form submission
     const form = document.getElementById('recordValForm');
@@ -294,6 +299,19 @@ const ValidationsPage = {
     if (dossierOverlay) {
       dossierOverlay.addEventListener('click', (e) => {
         if (e.target === dossierOverlay) dossierOverlay.classList.remove('active');
+      });
+    }
+
+    // Close open validation modals on Escape
+    if (!this._escBound) {
+      this._escBound = true;
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const rv = document.getElementById('recordValModalOverlay');
+          const ds = document.getElementById('valDossierOverlay');
+          if (rv) rv.classList.remove('active');
+          if (ds) ds.classList.remove('active');
+        }
       });
     }
   },
@@ -499,7 +517,7 @@ const ValidationsPage = {
           <div style="display:flex; align-items:center; justify-content:center; gap:var(--space-5); flex-wrap:wrap;">
             <div style="position:relative; width:130px; height:130px;">
               <svg width="130" height="130" viewBox="0 0 120 120" style="transform: rotate(-90deg);">
-                <circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="12" />
+                <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--color-border)" stroke-width="12" />
                 <circle cx="60" cy="60" r="${r}" fill="none" stroke="#2ed573" stroke-width="12"
                   stroke-dasharray="${activeStroke} ${circ}" stroke-dashoffset="0" />
                 <circle cx="60" cy="60" r="${r}" fill="none" stroke="#ffa502" stroke-width="12"
@@ -557,7 +575,7 @@ const ValidationsPage = {
                 <span style="font-weight:var(--font-weight-medium); color:var(--color-text-primary); text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:200px;">${opName}</span>
                 <span><strong>${count}</strong> personnel</span>
               </div>
-              <div style="width:100%; height:8px; background:rgba(255,255,255,0.06); border-radius:4px; overflow:hidden;">
+              <div style="width:100%; height:8px; background:var(--color-border); border-radius:4px; overflow:hidden;">
                 <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, var(--color-accent-teal), var(--color-accent-teal-light)); border-radius:4px; transition:width 0.6s ease;"></div>
               </div>
             </div>
@@ -642,21 +660,26 @@ const ValidationsPage = {
       return;
     }
 
+    const sortCls = (key) => {
+      if (this.sortKey !== key) return 'sortable';
+      return this.sortDir === 'asc' ? 'sortable sort-asc' : 'sortable sort-desc';
+    };
+
     let html = `
-      <div style="overflow-x: auto;">
-        <table class="data-table" style="width: 100%; border-collapse: collapse;">
-          <thead>
+      <div class="table-scroll-wrapper">
+        <table>
+          <thead class="table-header">
             <tr>
-              <th style="padding: var(--space-3) var(--space-4); text-align: left; cursor: pointer;" data-sort="surname">Personnel & Category</th>
-              <th style="padding: var(--space-3) var(--space-4); text-align: left; cursor: pointer;" data-sort="employerOrganisation">Airline / Operator</th>
-              <th style="padding: var(--space-3) var(--space-4); text-align: center; cursor: pointer;" data-sort="totalValidationsCount">Validations</th>
-              <th style="padding: var(--space-3) var(--space-4); text-align: left; cursor: pointer;" data-sort="licenseValidUntil">Validity & Expiry</th>
-              <th style="padding: var(--space-3) var(--space-4); text-align: left;">Medical Clearance</th>
-              <th style="padding: var(--space-3) var(--space-4); text-align: left;">Remarks</th>
-              <th style="padding: var(--space-3) var(--space-4); text-align: center;">Actions</th>
+              <th class="${sortCls('surname')}" data-sort="surname">Personnel & Category</th>
+              <th class="${sortCls('employerOrganisation')}" data-sort="employerOrganisation">Airline / Operator</th>
+              <th class="${sortCls('totalValidationsCount')}" style="text-align: center;" data-sort="totalValidationsCount">Validations</th>
+              <th class="${sortCls('licenseValidUntil')}" data-sort="licenseValidUntil">Validity & Expiry</th>
+              <th>Medical Clearance</th>
+              <th>Remarks</th>
+              <th style="text-align: center;">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody class="table-body">
     `;
 
     pageRecords.forEach(r => {
@@ -754,7 +777,7 @@ const ValidationsPage = {
           <td style="padding: var(--space-3) var(--space-4);">
             ${medHtml}
           </td>
-          <td style="padding: var(--space-3) var(--space-4); font-size: var(--font-size-xs); color: var(--color-text-secondary); max-width: 180px;" title="${r.remarks || ''}">
+          <td style="padding: var(--space-3) var(--space-4); font-size: var(--font-size-xs); color: var(--color-text-secondary); max-width: 180px;" title="${(r.remarks || '').replace(/"/g, '&quot;')}">
             ${remarksText}
           </td>
           <td style="padding: var(--space-3) var(--space-4); text-align: center;">
@@ -990,7 +1013,7 @@ const ValidationsPage = {
       </div>
 
       <!-- Limitations & Permanent Remarks -->
-      <div style="margin-top: var(--space-4); padding: var(--space-3); background: rgba(0,0,0,0.15); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: var(--font-size-xs); line-height: 1.5;">
+      <div style="margin-top: var(--space-4); padding: var(--space-3); background: var(--color-bg-tertiary); border: 1px solid var(--color-border); border-radius: var(--radius-md); font-size: var(--font-size-xs); line-height: 1.5; color: var(--color-text-primary);">
         <strong>Official Limitations:</strong> ${record.limitations || 'None'}<br>
         <strong>Internal Remarks:</strong> ${record.remarks || 'None'}
       </div>
@@ -1011,7 +1034,7 @@ const ValidationsPage = {
         </option>
       `).join('');
 
-    select.addEventListener('change', (e) => {
+    select.onchange = (e) => {
       const selectedId = Number(e.target.value);
       const person = this.processedRecords.find(p => p.id === selectedId);
       if (!person) return;
@@ -1025,7 +1048,7 @@ const ValidationsPage = {
       if (docInput) docInput.value = person.medicalExaminer || '';
       if (medClassInput && person.medicalClass) medClassInput.value = person.medicalClass;
       if (expInput && person.licenseValidUntil) expInput.value = person.licenseValidUntil.split('T')[0];
-    });
+    };
   },
 
   openRecordModal() {
