@@ -164,16 +164,12 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-3 bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-xl">
+        <div class="flex items-center gap-2.5 bg-slate-100 border border-slate-300 px-3 py-1.5 rounded-xl" title="Signed-in account. Use Actions → Logout to switch accounts.">
           <div class="text-right">
-            <span class="block font-bold text-xs text-slate-900" id="userName">Line Manager</span>
-            <small class="text-slate-500 text-[10px] uppercase font-bold" id="userRole">Manager</small>
+            <span class="block font-bold text-xs text-slate-900" id="userName">Not Signed In</span>
+            <small class="text-slate-500 text-[10px] uppercase font-bold" id="userRole">Locked</small>
           </div>
-          <select id="userSwitcher" class="form-select text-xs !py-1 !px-2 bg-white border-slate-300 rounded-lg cursor-pointer text-slate-900" style="width: auto;">
-            <option value="LBMM">LBMM (Manager)</option>
-            <option value="MCC">MCC (Manager)</option>
-            <option value="DCA">DCA (Manager)</option>
-          </select>
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-white border border-slate-300 text-slate-600 text-xs select-none" aria-label="Account locked to current session">🔒</span>
         </div>
       </div>
     </header>

@@ -1,7 +1,7 @@
 import db from './db.js';
 import { renderDonutChart, renderMasterDonutChart } from './charts.js';
 import { generateDSR } from './dsr.js';
-import { APP_CONFIG, AUTH_USERS, STORAGE_KEYS } from './config.js';
+import { APP_CONFIG, STORAGE_KEYS } from './config.js';
 import syncEngine from './sync.js';
 import { cloudSync } from './secureCloudSync.js';
 
@@ -93,29 +93,6 @@ const App = {
   },
 
   bindEvents() {
-    // User Switcher
-    document.getElementById('userSwitcher')?.addEventListener('change', (e) => {
-      const val = e.target.value;
-      if (val === 'DEV' && this.isDevSession) {
-        this.currentUser = { name: 'DEV', role: 'manager', isDeveloper: true };
-      } else if (val === 'manager') {
-        this.currentUser = { name: 'Line Manager', role: 'manager' };
-      } else if (AUTH_USERS[val]) {
-        this.currentUser = { name: AUTH_USERS[val].displayName, role: AUTH_USERS[val].role, isReadOnly: AUTH_USERS[val].isReadOnly };
-      } else {
-        const p = this.personnel.find(x => x.id === parseInt(val) || x.staffId === val || x.name === val);
-        if (p) {
-          this.currentUser = { name: p.name, role: p.role };
-        }
-      }
-      document.getElementById('userName').textContent = this.currentUser.name;
-      document.getElementById('userRole').textContent = (this.currentUser.name === 'DEV' ? 'DEVELOPER' : this.currentUser.role.toUpperCase());
-      this.refreshPermissions();
-      if (this.activeCheck) {
-        this.refreshDashboard();
-      }
-    });
-
     // Navigation Tabs
     const tabs = document.querySelectorAll('.tab-button');
     tabs.forEach(tab => {
@@ -614,8 +591,8 @@ const App = {
       this.personnel = await db.getAllPersonnel();
     }
 
-    // Populate switcher select
-    this.populateUserSwitcher();
+    // Sync signed-in user badge in header
+    this.updateUserBadge();
 
     if (this.activeCheck) {
       this.tasks = await db.getTasksForCheck(this.activeCheck.id);
@@ -631,21 +608,36 @@ const App = {
   },
 
   setupAuth() {
-    const storedAuth = localStorage.getItem(STORAGE_KEYS.AUTH) || sessionStorage.getItem(STORAGE_KEYS.AUTH);
-    if (storedAuth) {
+    // Remove any legacy persisted login from localStorage
+    localStorage.removeItem(STORAGE_KEYS.AUTH);
+
+    const storedAuth = sessionStorage.getItem(STORAGE_KEYS.AUTH);
+    const cloudUser = cloudSync.session?.user;
+    if (storedAuth && cloudUser?.displayName) {
       try {
         const parsed = JSON.parse(storedAuth);
-        this.currentUser = { name: parsed.name, role: parsed.role, isDeveloper: !!parsed.isDeveloper, isReadOnly: !!parsed.isReadOnly };
-        this.isDevSession = !!parsed.isDeveloper;
-        this.authenticatedUser = parsed.name;
+        if (parsed.name !== cloudUser.displayName) {
+          throw new Error('Session mismatch');
+        }
+        this.currentUser = {
+          name: cloudUser.displayName,
+          role: cloudUser.role,
+          isDeveloper: !!cloudUser.isDeveloper,
+          isReadOnly: !!cloudUser.isReadOnly
+        };
+        this.isDevSession = !!cloudUser.isDeveloper;
+        this.authenticatedUser = cloudUser.displayName;
         this.authReady = true;
       } catch {
+        sessionStorage.removeItem(STORAGE_KEYS.AUTH);
         this.authReady = false;
       }
     } else {
+      sessionStorage.removeItem(STORAGE_KEYS.AUTH);
       this.authReady = false;
     }
 
+    this.updateUserBadge();
     this.renderAuthScreen();
   },
 
@@ -683,8 +675,9 @@ const App = {
         isDeveloper: !!user.isDeveloper,
         isReadOnly: !!user.isReadOnly
       });
-      localStorage.setItem(STORAGE_KEYS.AUTH, sessionData);
+      localStorage.removeItem(STORAGE_KEYS.AUTH);
       sessionStorage.setItem(STORAGE_KEYS.AUTH, sessionData);
+      this.updateUserBadge();
       this.renderAuthScreen();
       this.refreshPermissions();
       await this.loadInitialData();
@@ -702,7 +695,8 @@ const App = {
     this.authReady = false;
     this.isDevSession = false;
     this.authenticatedUser = null;
-    this.currentUser = { name: 'Line Manager', role: 'manager' };
+    this.currentUser = { name: 'Not Signed In', role: 'manager' };
+    this.updateUserBadge();
     document.getElementById('appShell')?.classList.add('hidden');
     document.getElementById('setupWizard')?.classList.add('hidden');
     document.getElementById('checkMetaContainer')?.classList.add('hidden');
@@ -712,34 +706,24 @@ const App = {
     this.showToast('You have been logged out.', 'info');
   },
 
-  populateUserSwitcher() {
-    const switcher = document.getElementById('userSwitcher');
-    if (!switcher) return;
+  updateUserBadge() {
+    const nameEl = document.getElementById('userName');
+    const roleEl = document.getElementById('userRole');
+    if (!nameEl || !roleEl) return;
 
-    let options = '';
-    if (this.isDevSession) {
-      options += '<option value="DEV">DEV (DEVELOPER)</option>';
+    if (!this.authReady || !this.authenticatedUser) {
+      nameEl.textContent = 'Not Signed In';
+      roleEl.textContent = 'Locked';
+      return;
     }
-    options += `
-      <option value="LBMM">LBMM (Manager)</option>
-      <option value="MCC">MCC (Manager)</option>
-      <option value="DCA">DCA (Manager)</option>
-    `;
 
-    this.personnel.forEach(p => {
-      if (!['LBMM', 'MCC', 'DCA', 'DEV', 'Line Manager'].includes(p.name)) {
-        options += `<option value="${p.id}">${p.name} (${p.role.toUpperCase()})</option>`;
-      }
-    });
-
-    switcher.innerHTML = options;
-
-    if (this.currentUser) {
-      if (this.currentUser.name === 'DEV') {
-        switcher.value = 'DEV';
-      } else if (['LBMM', 'MCC', 'DCA'].includes(this.currentUser.name)) {
-        switcher.value = this.currentUser.name;
-      }
+    nameEl.textContent = this.currentUser.name;
+    if (this.currentUser.isDeveloper || this.currentUser.name === 'DEV') {
+      roleEl.textContent = 'DEVELOPER';
+    } else if (this.currentUser.isReadOnly || this.currentUser.name === 'DCA') {
+      roleEl.textContent = 'READ-ONLY';
+    } else {
+      roleEl.textContent = String(this.currentUser.role || 'manager').toUpperCase();
     }
   },
 
@@ -1663,7 +1647,7 @@ const App = {
       document.getElementById('engineerModal').classList.add('hidden');
       await this.loadInitialData();
       
-      this.populateUserSwitcher();
+      this.updateUserBadge();
     } catch (err) {
       this.showToast('Staff ID already registered.', 'error');
     }
@@ -2225,7 +2209,8 @@ ${dsrHTML}
   },
 
   canWrite() {
-    if (!this.authReady) return false;
+    if (!this.authReady || !cloudSync.session?.user) return false;
+    if (cloudSync.session.user.isReadOnly) return false;
     if (this.isDevSession) return true; // DEV always has full write permissions
     const name = this.currentUser?.name?.toUpperCase();
     if (name === 'DCA' || this.currentUser?.isReadOnly) {
