@@ -3,26 +3,19 @@
 // Service Worker - Offline-First Production Cache
 // ============================================
 
-const CACHE_NAME = 'rano-air-cpcp-v17';
+const CACHE_NAME = 'rano-air-cpcp-v18';
 
 self.addEventListener('install', (event) => {
+  // Only pre-cache the HTML shell and manifest.
+  // Vite-hashed JS/CSS assets are cached dynamically on first fetch.
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      const urlsToCache = [
+      const shellUrls = [
         './',
         './index.html',
-        './manifest.json',
-        './css/main.css',
-        './assets/logo.png',
-        './js/config.js',
-        './js/db.js',
-        './js/app.js',
-        './js/charts.js',
-        './js/dsr.js',
-        './js/html2pdf.bundle.min.js',
-        './js/sync.js'
+        './manifest.json'
       ];
-      for (const url of urlsToCache) {
+      for (const url of shellUrls) {
         try {
           await cache.add(url);
         } catch (e) {
@@ -50,10 +43,15 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
+  const url = new URL(event.request.url);
+  // Only handle same-origin http(s) requests, and never cache Netlify function calls.
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/.netlify/')) return;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.ok) {
+        if (response && response.ok && response.type === 'basic') {
           const copy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
         }

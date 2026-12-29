@@ -14,7 +14,6 @@ class PeerSyncEngine {
     this.connectedPeers = new Set([this.peerId]);
     this.listeners = [];
     this.heartbeatTimer = null;
-    this.ws = null;
     this.isOnline = true;
   }
 
@@ -46,9 +45,6 @@ class PeerSyncEngine {
       }
     });
 
-    // 3. Optional local WebSocket server broadcast (e.g. running on server.js)
-    this.connectLocalWebSocket();
-
     // Start heartbeat
     this.startHeartbeat();
 
@@ -60,29 +56,6 @@ class PeerSyncEngine {
     });
 
     console.log(`[SyncEngine] Initialized peer ${this.peerId}`);
-  }
-
-  connectLocalWebSocket() {
-    try {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.host || 'localhost:8081';
-      const wsUrl = `${protocol}//${host}/ws-sync`;
-      
-      this.ws = new WebSocket(wsUrl);
-      this.ws.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.sender !== this.peerId) {
-            this.handleSyncMessage(data);
-          }
-        } catch (e) {}
-      };
-      this.ws.onerror = () => {
-        // Fallback gracefully to BroadcastChannel / Storage sync if WS server unavailable
-      };
-    } catch (e) {
-      // Offline local mode fallback
-    }
   }
 
   startHeartbeat() {
@@ -117,13 +90,6 @@ class PeerSyncEngine {
         _t: Date.now()
       }));
     } catch (e) {}
-
-    // WebSocket signal if open
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      try {
-        this.ws.send(JSON.stringify(payload));
-      } catch (e) {}
-    }
   }
 
   handleSyncMessage(data) {

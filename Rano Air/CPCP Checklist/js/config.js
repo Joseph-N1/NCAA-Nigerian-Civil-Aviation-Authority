@@ -23,17 +23,8 @@ export const APP_CONFIG = {
   }
 };
 
-export const AUTH_USERS = {
-  DEV: { displayName: 'DEV', role: 'manager', isDeveloper: true },
-  DCA: { displayName: 'DCA', role: 'manager', isReadOnly: true },
-  LBMM: { displayName: 'LBMM', role: 'manager' },
-  MCC: { displayName: 'MCC', role: 'manager' }
-};
-
 export const STORAGE_KEYS = {
   AUTH: 'rano-air-tracker-auth',
-  DRAFT: 'rano-air-tracker-draft',
-  INACTIVITY: 'rano-air-tracker-inactivity',
-  PEER_ID: 'rano-air-tracker-peer-id'
+  DRAFT: 'rano-air-tracker-draft'
 };
 
