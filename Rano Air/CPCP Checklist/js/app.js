@@ -669,13 +669,10 @@ const App = {
     event.preventDefault();
     const username = document.getElementById('loginUsername').value.trim().toUpperCase();
     const pin = document.getElementById('loginPin').value.trim();
-    const user = AUTH_USERS[username];
 
     try {
-      const cloudUser = await cloudSync.authenticate(username, pin);
-      const authenticatedUser = user || cloudUser;
-      if (!authenticatedUser) throw new Error('Invalid credentials. Please enter a valid role and PIN.');
-      const user = authenticatedUser;
+      const user = await cloudSync.authenticate(username, pin);
+      if (!user) throw new Error('Invalid credentials. Please enter a valid role and PIN.');
       this.currentUser = { name: user.displayName, role: user.role, isDeveloper: !!user.isDeveloper, isReadOnly: !!user.isReadOnly };
       this.isDevSession = !!user.isDeveloper;
       this.authenticatedUser = user.displayName;

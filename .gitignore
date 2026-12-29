@@ -64,6 +64,7 @@
 **/.env.*
 !.env.example
 !**/.env.example
+/Rano Air/CPCP Checklist/.env
 .env.local
 .env.*.local
 *.pem
